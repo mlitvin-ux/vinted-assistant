@@ -12,8 +12,15 @@ from pathlib import Path
 
 from PIL import Image, ImageEnhance, ImageOps
 
-EXTS = {'.jpg', '.jpeg', '.png', '.heic', '.webp'}
-MAX_BRIGHTNESS = 1.15
+try:  # iPhone photos are HEIC; Pillow opens them only with this plugin
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+    HEIF = True
+except ImportError:
+    HEIF = False
+
+EXTS = {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.webp'}
+MAX_BRIGHTNESS = 1.10  # references/photos.md: up to x1.1
 
 
 def sha256(path):
@@ -31,6 +38,8 @@ def main():
     out.mkdir(exist_ok=True)
     log = []
     for path in sorted(p for p in src.iterdir() if p.suffix.lower() in EXTS):
+        if path.suffix.lower() in {'.heic', '.heif'} and not HEIF:
+            raise SystemExit(f'{path.name}: HEIC needs pillow-heif: python3 -m pip install --user pillow-heif')
         before = sha256(path)
         step = plan.get(path.name, {})
         img = ImageOps.exif_transpose(Image.open(path)).convert('RGB')
