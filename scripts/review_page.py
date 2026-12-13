@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build one static HTML page with every card of a batch for the owner to review.
 
-Usage: python3 review_page.py <batch_dir> [--open]
+Usage: python3 review_page.py <batch_dir> [--open] [--currency PLN]
 Reads <batch_dir>/*/item.json and writes <batch_dir>/review.html (local files only).
 """
 import argparse
@@ -12,6 +12,23 @@ from pathlib import Path
 
 CONDITION = {'new_with_tags': 'New with tags', 'new_without_tags': 'New without tags',
              'very_good': 'Very good', 'good': 'Good', 'satisfactory': 'Satisfactory'}
+
+SYMBOLS = {'EUR': '€', 'PLN': 'zł', 'GBP': '£', 'CZK': 'Kč', 'USD': '$'}
+
+
+def price_of(item):
+    return item.get('price', item.get('price_eur'))  # price_eur: older cards
+
+
+def currency_symbol(batch_dir, explicit):
+    code = explicit
+    if not code:
+        config = batch_dir.resolve().parents[1] / 'config.json'  # <work_dir>/items/<date>
+        if config.exists():
+            code = json.loads(config.read_text()).get('vinted', {}).get('currency')
+    code = (code or 'EUR').upper()
+    return SYMBOLS.get(code, code)
+
 
 CSS = """
 body{font:15px/1.45 -apple-system,system-ui,sans-serif;margin:0;background:#f6f5f2;color:#1d1d1f}
@@ -30,7 +47,7 @@ def esc(value):
     return html.escape(str(value or ''))
 
 
-def card(item_path):
+def card(item_path, cur):
     item = json.loads(item_path.read_text())
     base = item_path.parent
     f, l, r = item.get('fields', {}), item.get('listing', {}), item.get('research', {})
@@ -43,7 +60,7 @@ def card(item_path):
 <h2>{esc(l.get('title'))}</h2><p class="owner">{esc(l.get('title_owner'))}</p>
 <p>{esc(l.get('description'))}</p><p class="owner">{esc(l.get('description_owner'))}</p>
 <p class="muted">{esc(f.get('category'))} · {esc(CONDITION.get(f.get('condition'), f.get('condition')))}{' · ' + esc(facts) if facts else ''}</p>
-<p><span class="price">{esc(item.get('price_eur'))} €</span> <span class="muted">{esc(r.get('rationale'))} {links}</span></p>
+<p><span class="price">{esc(price_of(item))} {esc(cur)}</span> <span class="muted">{esc(r.get('rationale'))} {links}</span></p>
 <p class="muted">{esc(item.get('id'))} · ревизия {esc(item.get('revision'))} {approved}</p>{qs}</section>"""
 
 
@@ -51,12 +68,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('batch_dir', type=Path)
     ap.add_argument('--open', action='store_true')
+    ap.add_argument('--currency', help='currency code, e.g. PLN; default: vinted.currency from config.json')
     args = ap.parse_args()
     items = sorted(args.batch_dir.glob('*/item.json'))
-    total = sum(float(json.loads(p.read_text()).get('price_eur') or 0) for p in items)
+    cur = currency_symbol(args.batch_dir, args.currency)
+    total = sum(float(price_of(json.loads(p.read_text())) or 0) for p in items)
     page = f"""<!doctype html><meta charset="utf-8"><title>Партия {esc(args.batch_dir.name)}</title>
-<style>{CSS}</style><header><b>Партия {esc(args.batch_dir.name)}</b> · {len(items)} вещей · {total:g} €</header>
-<main>{''.join(card(p) for p in items)}</main>"""
+<style>{CSS}</style><header><b>Партия {esc(args.batch_dir.name)}</b> · {len(items)} вещей · {total:g} {esc(cur)}</header>
+<main>{''.join(card(p, cur) for p in items)}</main>"""
     out = args.batch_dir / 'review.html'
     out.write_text(page)
     print(out)

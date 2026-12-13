@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stamp a small black note (item and price) onto a free area of a shipping label PDF.
 
-Usage: python3 label_note.py label.pdf "Green boots · 6 €" --x 40 --y 60 [--page 1] [--size 9] [--preview]
+Usage: python3 label_note.py label.pdf "Green boots · 25 zł" --x 40 --y 60 [--page 1] [--size 9] [--preview]
 Writes <name>-with-note.pdf next to the original; the original stays untouched.
 Coordinates are PDF points from the bottom-left corner. Check the preview before printing.
 """

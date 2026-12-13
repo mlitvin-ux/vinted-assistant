@@ -1,12 +1,12 @@
 {
   "work_dir": "~/vinted",
-  "timezone": "Europe/Lisbon",
-  "owner_language": "ru",
+  "timezone": "Europe/Warsaw",
+  "owner_language": "be",
   "owner_accepts_vinted_risk": false,
   "vinted": {
-    "site": "https://www.vinted.pt",
-    "listing_language": "pt-PT",
-    "currency": "EUR",
+    "site": "https://www.vinted.pl",
+    "listing_language": "pl-PL",
+    "currency": "PLN",
     "profile_url": "",
     "promotion": "off"
   },
